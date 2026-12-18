@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetFix — فاحص ومصلّح النت بزرار واحد</title>
+<meta name="description" content="برنامج ويندوز صغير بالعربي بيفحص الشبكة، ويتتبع البنج لحد سيرفر ماينكرافت، ويقول المشكلة فين: عندك ولا عند الشركة ولا عند السيرفر.">
+<style>
+  :root{
+    --bg:#0f1115;
+    --panel:#171a21;
+    --line:#252a34;
+    --text:#e8eaee;
+    --muted:#9aa3b2;
+    --accent:#3ddc84;
+    --accent-dark:#2bb96c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+    line-height:1.8;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:40px 20px 70px}
+  header{text-align:center;padding:20px 0 30px}
+  h1{font-size:30px;margin:0 0 10px;font-weight:700}
+  .sub{color:var(--muted);font-size:17px;margin:0 auto;max-width:600px}
+  .btn{
+    display:inline-block;
+    margin-top:26px;
+    background:var(--accent);
+    color:#0b120d;
+    font-weight:700;
+    font-size:18px;
+    padding:14px 34px;
+    border-radius:10px;
+    text-decoration:none;
+    border:1px solid var(--accent-dark);
+  }
+  .btn:hover{background:var(--accent-dark);color:#08120b}
+  .meta{color:var(--muted);font-size:13px;margin-top:12px}
+  section{margin-top:34px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+  h2{font-size:19px;margin:0 0 14px;font-weight:700}
+  ul{margin:0;padding-inline-start:22px}
+  li{margin:6px 0}
+  code{
+    background:#0b0e13;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:2px 6px;
+    font-family:Consolas,"Courier New",monospace;
+    font-size:13px;
+    direction:ltr;
+    display:inline-block;
+    word-break:break-all;
+  }
+  .hash{display:block;margin-top:10px;padding:12px;background:#0b0e13;border:1px solid var(--line);border-radius:8px}
+  .warn{border-color:#4a3b1f;background:#1d1811}
+  .warn h2{color:#f0c674}
+  a{color:var(--accent)}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>NetFix</h1>
+    <p class="sub">فاحص ومصلّح النت بزرار واحد. عربي بالكامل، من غير شاشة سودة ومن غير ما تكتب أي أمر.</p>
+    <a class="btn" href="https://github.com/ahmohu123-ctrl/NetFix/releases/latest/download/NetFix.exe">نزّل NetFix.exe</a>
+    <div class="meta">ويندوز 10 و 11 · ملف واحد · مفيش تثبيت · 297 كيلوبايت</div>
+  </header>
+
+  <section>
+    <h2>بيعمل إيه</h2>
+    <ul>
+      <li>بيقيس الاتصال بالإنترنت فعليًا (TCP) ويطلع متوسط البنج ونسبة الفقدان.</li>
+      <li>بيتأكد إن أسماء المواقع بتتفك (DNS) وبيقيس زمن الرد.</li>
+      <li>بيقيس الراوتر بتاعك من عنوان الـ gateway اللي في الجهاز.</li>
+      <li>بيشوف سيرفر ماينكرافت شغال ولا نايم، ويفرّق بين «السيرفر نايم» و«الشبكة وحشة».</li>
+      <li>بيعمل تتبع مسار (traceroute) ويقول البنج قفز عند أي نقطة: عندك، ولا عند الشركة، ولا عند السيرفر.</li>
+      <li>بيدوّر في ملف hosts على أي سطر بيمنع ماينكرافت أو أترنوس.</li>
+      <li>بيصلّح: تفريغ DNS دايمًا، وإعادة ضبط الشبكة بس لو لقى عطل محلي فعلي.</li>
+      <li>وفي الآخر جملة واحدة تقول المشكلة فين.</li>
+      <li>زرار تاني لفحص ملفات النظام الناقصة وإصلاحها (DISM و sfc).</li>
+    </ul>
+  </section>
+
+  <section class="warn">
+    <h2>تحذير ويندوز الأزرق</h2>
+    <p>الملف مش موقّع رقميًا (شهادة التوقيع بتتكلف فلوس سنويًا)، فـ Windows SmartScreen ممكن يظهر تحذير أزرق أول مرة. التحذير معناه «إحنا مش عارفين مين عمل الملف»، مش إن فيه فيروس.</p>
+    <p>اضغط <strong>More info</strong> وبعدين <strong>Run anyway</strong>.</p>
+  </section>
+
+  <section>
+    <h2>بصمة النسخة v1.0.0 (SHA-256)</h2>
+    <p>اتأكد من البصمة قبل التشغيل. لو مطابقة، الملف هو اللي خرج من هنا بالظبط.</p>
+    <code class="hash">dec0169477e4856c23e4d75b89e1cb4117488f5e5b32a3cb280e63913d0a789f</code>
+    <p>في PowerShell:</p>
+    <code>Get-FileHash .\NetFix.exe -Algorithm SHA256</code>
+  </section>
+
+  <section>
+    <h2>الكود</h2>
+    <p>البرنامج مفتوح المصدر، مكتوب بـ Win32 API أصلي في C. تقدر تقرا الكود كله وتبنيه بنفسك.</p>
+    <p><a href="https://github.com/ahmohu123-ctrl/NetFix">github.com/ahmohu123-ctrl/NetFix</a></p>
+  </section>
+
+  <footer>
+    NetFix v1.0.0 · MIT License · صُنع لأحمد
+  </footer>
+
+</div>
+</body>
+</html>
