@@ -16,6 +16,8 @@
 #define WM_STATUS (WM_APP+2)
 #define WM_BUSY   (WM_APP+3)
 #define WM_DONE   (WM_APP+4)
+#define WM_ASKFIX (WM_APP+5)
+#define WM_START  (WM_APP+6)
 
 static HWND g_hwnd,g_title,g_sub,g_banner,g_elev,g_btn,g_btn2,g_status,g_prog,g_out,g_copy,g_foot;
 static HFONT g_fTitle,g_fBody,g_fSmall,g_fBtnBig,g_fBtn,g_fOut;
@@ -175,7 +177,7 @@ static int g_mcPort=0; static int g_dnsOk=0; static Lat g_mcLat,g_netLat; static
 static int g_jumpHop=0,g_jumpRtt=0; static char g_gw[64]="";
 
 static void doScan(void){
-  char ip[64]="",adName[128]=""; double dnsms=0; Lat l;
+  char ip[64]="",adName[128]=""; double dnsms=0;
 
   setstatus("بيفحص الاتصال بالإنترنت...");
   rep("1) الاتصال بالإنترنت");
@@ -242,12 +244,14 @@ static const char* codeTxt(int c,int slow){
   (void)slow; return "خلص بكود غير 0";
 }
 
+static int needHeavy(void){ return (!g_dnsOk)||(!g_gwOk)||(!g_netLat.ok); }
+
 static void doFix(void){
   setstatus("بيصلّح إعدادات الشبكة...");
-  rep("7) إصلاح إعدادات الشبكة (بيحصل تلقائي)");
+  rep("7) إصلاح إعدادات الشبكة (بعد موافقتك)");
   int a=RunCmd(L"ipconfig /flushdns",90);
   rep("   - تنضيف كاش أسماء المواقع: %s",codeTxt(a,0));
-  int problem=(!g_dnsOk)||(!g_gwOk)||(!g_netLat.ok);
+  int problem=needHeavy();
   if(problem){
     int b=RunCmd(L"netsh winsock reset",180);
     rep("   - إعادة ضبط مكوّن الشبكة الأساسي (winsock): %s",codeTxt(b,0));
@@ -300,9 +304,10 @@ static int isAdmin(void){
   }
   return b?1:0;
 }
-static void relaunch(void){
+static void relaunch(int mode){
   wchar_t p[MAX_PATH]; GetModuleFileNameW(0,p,MAX_PATH);
-  INT_PTR r=(INT_PTR)ShellExecuteW(0,L"runas",p,0,0,SW_SHOWNORMAL);
+  const wchar_t* args=(mode==2)?L"--fix":((mode==1)?L"--system":0);
+  INT_PTR r=(INT_PTR)ShellExecuteW(0,L"runas",p,args,0,SW_SHOWNORMAL);
   if(r<=32){
     MessageBoxW(g_hwnd,W("مفيش صلاحيات مسؤول. اقفل البرنامج، وبعدين دوس عليه بيمين الماوس واختار «تشغيل كمسؤول»."),W("محتاج صلاحيات"),MB_OK|MB_ICONWARNING);
   } else PostMessage(g_hwnd,WM_CLOSE,0,0);
@@ -312,15 +317,16 @@ static void relaunch(void){
 static DWORD WINAPI worker(LPVOID p){
   int mode=(int)(INT_PTR)p;
   if(mode==1) doSystem();
-  else { doScan(); doFix(); verdict(); }
+  else if(mode==2){ doFix(); rep(""); rep("خلصت الإصلاح. لو لسه فيه مشكلة، اعمل الفحص تاني بعد ما تعيد تشغيل اللابتوب."); }
+  else { doScan(); verdict(); PostMessage(g_hwnd,WM_ASKFIX,0,0); return 0; }
   PostMessage(g_hwnd,WM_DONE,0,0);
   return 0;
 }
 
 static void startWork(int mode){
   if(g_busy) return;
-  if(!g_admin){
-    if(MessageBoxW(g_hwnd,W("البرنامج محتاج صلاحيات مسؤول عشان يصلّح الشبكة.\r\nهقفل البرنامج وأفتحه تاني كمسؤول. تمام؟"),W("صلاحيات"),MB_OKCANCEL|MB_ICONINFORMATION)==IDOK) relaunch();
+  if(!g_admin&&mode!=0){
+    if(MessageBoxW(g_hwnd,W("الإصلاح محتاج صلاحيات مسؤول.\r\nهقفل البرنامج وأفتحه تاني كمسؤول وأكمّل لوحدي. تمام؟"),W("صلاحيات"),MB_OKCANCEL|MB_ICONINFORMATION)==IDOK) relaunch(mode);
     return;
   }
   g_busy=1; EnableWindow(g_btn,FALSE); EnableWindow(g_btn2,FALSE);
@@ -328,6 +334,14 @@ static void startWork(int mode){
   SetWindowTextW(g_out,L"");
   if(g_rep){ free(g_rep); g_rep=0; g_replen=0; }
   CloseHandle(CreateThread(0,0,worker,(LPVOID)(INT_PTR)mode,0,0));
+}
+
+static void askFix(void){
+  const wchar_t* msg = needHeavy()
+    ? L"الفحص لقى مشكلة في إعدادات الشبكة عندك.\r\n\r\nهعمل الخطوات دي:\r\n- تنضيف كاش أسماء المواقع (DNS)\r\n- إعادة ضبط مكوّن الشبكة (Winsock)\r\n- إعادة ضبط إعدادات IP\r\n\r\nآخر خطوتين محتاجين إعادة تشغيل اللابتوب عشان يتفعّلوا، وممكن النت يقف ثانية وهما شغالين.\r\n\r\nتحب أكمل؟"
+    : L"الفحص ملقاش عطل محلي في الشبكة، فمش محتاج إعادة ضبط كاملة.\r\n\r\nتحب أنضّف كاش أسماء المواقع بس؟ خطوة آمنة ومش محتاجة إعادة تشغيل.";
+  if(MessageBoxW(g_hwnd,msg,W("قبل ما أصلّح"),MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES) startWork(2);
+  else SetWindowTextW(g_status,W("مفيش أي حاجة اتغيرت على جهازك."));
 }
 
 /* ---------- ui ---------- */
@@ -434,7 +448,9 @@ static LRESULT CALLBACK wp(HWND h,UINT msg,WPARAM w,LPARAM l){
   case WM_STATUS:{ wchar_t* s=(wchar_t*)l; SetWindowTextW(g_status,s); HeapFree(GetProcessHeap(),0,s); return 0; }
   case WM_DONE:{ g_busy=0; EnableWindow(g_btn,TRUE); EnableWindow(g_btn2,TRUE);
     KillTimer(g_hwnd,1); SendMessageW(g_prog,PBM_SETPOS,0,0);
-    SetWindowTextW(g_status,W("خلص. لو ظهرت مشكلة ابعتلي التقرير بالزرار اللي تحت.")); return 0; }
+    SetWindowTextW(g_status,W("خلص الفحص. مغيرتش أي حاجة على جهازك.")); return 0; }
+  case WM_ASKFIX:{ if(!g_busy) askFix(); return 0; }
+  case WM_START:{ startWork((int)w); return 0; }
   case WM_COMMAND:{
     int id=LOWORD(w);
     if(id==101) startWork(0);
@@ -443,7 +459,7 @@ static LRESULT CALLBACK wp(HWND h,UINT msg,WPARAM w,LPARAM l){
       if(MessageBoxW(h,W("فحص ملفات النظام بياخد من 10 لـ 30 دقيقة وممكن يبطّأ اللابتوب وهو شغال.\r\nتحب أبدأ؟"),W("فحص ملفات النظام"),MB_OKCANCEL|MB_ICONQUESTION)==IDOK) startWork(1);
     }
     else if(id==104) copyReport();
-    else if(id==105) relaunch();
+    else if(id==105) relaunch(-1);
     return 0; }
   case WM_CLOSE: DestroyWindow(h); return 0;
   case WM_DESTROY: PostQuitMessage(0); return 0;
@@ -463,14 +479,19 @@ int WINAPI WinMain(HINSTANCE hi,HINSTANCE hp,LPSTR cl,int sh){
   wc.hInstance=hi; wc.hCursor=LoadCursor(0,IDC_ARROW); wc.hbrBackground=g_bg;
   wc.lpszClassName=L"NetFixWnd"; wc.hIcon=LoadIcon(0,IDI_APPLICATION);
   RegisterClassExW(&wc);
+  int autoMode=-1;
+  { wchar_t* cl2=GetCommandLineW();
+    if(wcsstr(cl2,L"--fix")) autoMode=2; else if(wcsstr(cl2,L"--system")) autoMode=1; }
   g_hwnd=CreateWindowExW(0,L"NetFixWnd",L"فاحص النت - إصلاح تلقائي",WS_OVERLAPPEDWINDOW,
     CW_USEDEFAULT,CW_USEDEFAULT,S(880),S(780),0,0,hi,0);
-  uiAppend("أهلاً. دوس الزرار الكبير وهو هيعمل كل حاجة لوحده.");
+  uiAppend("أهلاً. دوس الزرار الكبير وهو هيفحص كل حاجة ويقولك المشكلة فين.");
   uiAppend("");
   uiAppend("هيفحص: الإنترنت، ترجمة أسماء المواقع، الراوتر، سيرفر ماينكرافت، ومسار الاتصال.");
-  uiAppend("وبعدها هيصلّح إعدادات الشبكة تلقائي، وفي الآخر يقولك المشكلة فين.");
+  uiAppend("الفحص لوحده مش بيغيّر أي حاجة على جهازك.");
+  uiAppend("لو لقى عطل، هيسألك الأول ويقولك هيعمل إيه قبل ما يصلّح.");
   uiAppend("");
   ShowWindow(g_hwnd,SW_SHOW); UpdateWindow(g_hwnd);
+  if(autoMode>0&&g_admin) PostMessage(g_hwnd,WM_START,(WPARAM)autoMode,0);
   MSG m; while(GetMessageW(&m,0,0,0)>0){ TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;
 }
